@@ -1,0 +1,165 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Who is where",
+        "description": "Choose the rooms to follow and everyone who lives there. Cameras and sensors of each room are found automatically; you can add watches and phones afterwards.",
+        "data": {
+          "rooms": "Rooms",
+          "persons": "People"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Who is where is already set up."
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "initiate_flow": {
+        "user": "Add a room",
+        "reconfigure": "Edit"
+      },
+      "entry_type": "Room",
+      "step": {
+        "user": {
+          "title": "Add a room",
+          "data": {
+            "area": "Room"
+          }
+        },
+        "details": {
+          "title": "{name}",
+          "description": "Sensors showing that someone is in this room.",
+          "data": {
+            "cameras": "Cameras that recognise a person",
+            "motion": "Motion or presence sensors",
+            "illuminance": "Illuminance sensor",
+            "lux": "Light is on from",
+            "extra_areas": "Other HA areas counted here"
+          },
+          "data_description": {
+            "cameras": "For example Frigate's person occupancy. Not dog or cat sensors.",
+            "illuminance": "Useful in a windowless room such as a bathroom: light on = someone is there.",
+            "extra_areas": "For example the area of a Bluetooth receiver placed in a corner of the living room."
+          }
+        },
+        "reconfigure": {
+          "title": "{name}",
+          "description": "Sensors showing that someone is in this room.",
+          "data": {
+            "cameras": "Cameras that recognise a person",
+            "motion": "Motion or presence sensors",
+            "illuminance": "Illuminance sensor",
+            "lux": "Light is on from",
+            "extra_areas": "Other HA areas counted here"
+          },
+          "data_description": {
+            "cameras": "For example Frigate's person occupancy. Not dog or cat sensors.",
+            "illuminance": "Useful in a windowless room such as a bathroom: light on = someone is there.",
+            "extra_areas": "For example the area of a Bluetooth receiver placed in a corner of the living room."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "Already added.",
+        "reconfigure_successful": "Updated."
+      }
+    },
+    "person": {
+      "initiate_flow": {
+        "user": "Add a person",
+        "reconfigure": "Edit"
+      },
+      "entry_type": "Person",
+      "step": {
+        "user": {
+          "title": "Add a person",
+          "data": {
+            "person_entity": "Person"
+          }
+        },
+        "details": {
+          "title": "{name}",
+          "description": "Devices telling where this person is. Optional: without them, only room sensors count.",
+          "data": {
+            "worn": "Worn device (watch, tag)",
+            "phone": "Phone"
+          },
+          "data_description": {
+            "worn": "Bermuda's Area sensor, or an ESPresense or mqtt_room sensor. This is the best clue.",
+            "phone": "Same kind of sensor. It counts half as much: a phone gets put down."
+          }
+        },
+        "reconfigure": {
+          "title": "{name}",
+          "description": "Devices telling where this person is. Optional: without them, only room sensors count.",
+          "data": {
+            "worn": "Worn device (watch, tag)",
+            "phone": "Phone"
+          },
+          "data_description": {
+            "worn": "Bermuda's Area sensor, or an ESPresense or mqtt_room sensor. This is the best clue.",
+            "phone": "Same kind of sensor. It counts half as much: a phone gets put down."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "Already added.",
+        "reconfigure_successful": "Updated."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Delays",
+        "data": {
+          "delay_seconds": "Wait before changing room",
+          "linger_seconds": "A cleared sensor still counts for",
+          "hold_minutes": "Without clues, keep the last room for"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "room": {
+        "name": "Room",
+        "state": {
+          "not_home": "Away"
+        },
+        "state_attributes": {
+          "clues": {
+            "name": "Clues",
+            "state": {
+              "worn": "watch",
+              "phone": "phone",
+              "camera": "camera",
+              "motion": "motion",
+              "light": "light"
+            }
+          },
+          "previous_room": {
+            "name": "Previous room"
+          }
+        }
+      },
+      "confidence": {
+        "name": "Confidence"
+      },
+      "since": {
+        "name": "In the room since"
+      },
+      "occupants": {
+        "name": "People",
+        "unit_of_measurement": "people"
+      }
+    },
+    "binary_sensor": {
+      "occupied": {
+        "name": "Occupied"
+      }
+    }
+  }
+}

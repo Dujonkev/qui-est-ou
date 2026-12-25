@@ -1,0 +1,185 @@
+"""Le raisonnement : à partir d'indices, dans quelle pièce est chaque personne ?
+
+Ce module ne dépend pas de Home Assistant, il se teste seul.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+
+# Poids de départ de chaque indice.
+WORN = "worn"
+PHONE = "phone"
+CAMERA = "camera"
+MOTION = "motion"
+LIGHT = "light"
+WEIGHTS = {CAMERA: 5.0, MOTION: 2.0, LIGHT: 4.0}
+
+# Seul à la maison : les capteurs qui ne savent pas qui ils voient parlent forcément de lui.
+ALONE = 1.5
+# Un autre appareil place déjà quelqu'un d'autre ici : l'indice est sans doute pour lui.
+EXPLAINED = 0.2
+# Capteur éteint depuis peu.
+FADING = 0.6
+# Avantage de la pièce actuelle, pour ne pas sauter d'une pièce à l'autre.
+INERTIA = 1.5
+MIN_SCORE = 1.0
+FULL_SCORE = 6.0
+
+
+def bluetooth_weight(kind: str, distance: float | None) -> float:
+    """Plus l'appareil est près du récepteur, plus l'indice compte."""
+    if distance is None:
+        weight = 4.0
+    elif distance <= 2:
+        weight = 6.0
+    elif distance <= 5:
+        weight = 4.0
+    else:
+        weight = 2.0
+    # Un téléphone se pose, une montre reste au poignet.
+    return weight if kind == WORN else weight / 2
+
+
+@dataclass(frozen=True)
+class RoomClue:
+    """Un capteur de pièce, qui voit quelqu'un sans savoir qui."""
+
+    room: str
+    kind: str
+    source: str
+    fading: bool = False
+
+
+@dataclass(frozen=True)
+class PersonClue:
+    """Un appareil porté par une personne, entendu dans une pièce."""
+
+    room: str
+    kind: str
+    source: str
+    distance: float | None = None
+
+
+@dataclass
+class Person:
+    """État suivi pour une personne."""
+
+    key: str
+    home: bool = True
+    clues: list[PersonClue] = field(default_factory=list)
+    room: str | None = None
+    previous: str | None = None
+    since: datetime | None = None
+    confidence: int = 0
+    reasons: list[RoomClue | PersonClue] = field(default_factory=list)
+    seen: datetime | None = None
+    _candidate: str | None = None
+    _candidate_since: datetime | None = None
+
+    @property
+    def own_scores(self) -> dict[str, float]:
+        """Ce que disent ses appareils, sans les capteurs de pièce."""
+        scores: dict[str, float] = {}
+        for clue in self.clues:
+            scores[clue.room] = scores.get(clue.room, 0) + bluetooth_weight(
+                clue.kind, clue.distance
+            )
+        return scores
+
+    @property
+    def own_room(self) -> str | None:
+        """Pièce donnée par ses seuls appareils, si elle est nette."""
+        scores = self.own_scores
+        best = max(scores, key=scores.__getitem__, default=None)
+        return best if best is not None and scores[best] >= 3 else None
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Délais réglables."""
+
+    delay: timedelta = timedelta(seconds=5)
+    hold: timedelta = timedelta(minutes=30)
+
+
+def score(person: Person, others: Iterable[Person], clues: Iterable[RoomClue], alone: bool):
+    """Note chaque pièce pour une personne."""
+    scores = person.own_scores
+    own = set(scores)
+    taken = {other.own_room for other in others if other.home} - {None}
+    for clue in clues:
+        weight = WEIGHTS[clue.kind] * (FADING if clue.fading else 1)
+        if alone:
+            weight *= ALONE
+        elif clue.room in taken and clue.room not in own:
+            weight *= EXPLAINED
+        scores[clue.room] = scores.get(clue.room, 0) + weight
+    if person.room in scores:
+        scores[person.room] += INERTIA
+    return scores
+
+
+def _set_room(person: Person, room: str | None, now: datetime) -> None:
+    if room == person.room and person.since is not None:
+        return
+    if person.room is not None:
+        person.previous = person.room
+    person.room, person.since = room, now
+
+
+def update(
+    people: list[Person],
+    clues: list[RoomClue],
+    now: datetime,
+    settings: Settings,
+) -> None:
+    """Met à jour la pièce de tout le monde."""
+    alone = sum(person.home for person in people) <= 1
+    # Les notes se calculent toutes avant les décisions : l'ordre des personnes ne change rien.
+    results = {
+        person.key: score(
+            person,
+            [other for other in people if other is not person],
+            clues,
+            alone,
+        )
+        for person in people
+        if person.home
+    }
+    for person in people:
+        if not person.home:
+            _set_room(person, None, now)
+            person.confidence, person.reasons = 0, []
+            person.seen = person._candidate = None
+            continue
+        scores = results[person.key]
+        best = max(scores, key=scores.__getitem__, default=None)
+        if best is None or scores[best] < MIN_SCORE:
+            person.reasons = []
+            person._candidate = None
+            # Plus aucun indice : il n'a sans doute pas bougé, mais on en est de moins en moins sûr.
+            if person.seen is None or now - person.seen >= settings.hold:
+                _set_room(person, None, now)
+                person.confidence = 0
+            else:
+                person.confidence = min(person.confidence, 30)
+            continue
+        person.seen = now
+        if best != person.room and person.room is not None:
+            if person._candidate != best:
+                person._candidate, person._candidate_since = best, now
+            if now - person._candidate_since < settings.delay:
+                continue
+        person._candidate = None
+        _set_room(person, best, now)
+        second = max((value for room, value in scores.items() if room != best), default=0)
+        share = scores[best] / (scores[best] + second)
+        strength = min(1, scores[best] / FULL_SCORE)
+        person.confidence = max(5, min(99, round(share * strength * 20) * 5))
+        person.reasons = [
+            *(clue for clue in person.clues if clue.room == best),
+            *(clue for clue in clues if clue.room == best),
+        ]

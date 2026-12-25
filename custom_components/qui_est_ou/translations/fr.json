@@ -1,0 +1,165 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Qui est où",
+        "description": "Choisis les pièces à suivre et toutes les personnes qui habitent là. Les caméras et détecteurs de chaque pièce sont trouvés tout seuls ; tu ajouteras ensuite les montres et téléphones.",
+        "data": {
+          "rooms": "Pièces",
+          "persons": "Personnes"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Qui est où est déjà installé."
+    }
+  },
+  "config_subentries": {
+    "room": {
+      "initiate_flow": {
+        "user": "Ajouter une pièce",
+        "reconfigure": "Modifier"
+      },
+      "entry_type": "Pièce",
+      "step": {
+        "user": {
+          "title": "Ajouter une pièce",
+          "data": {
+            "area": "Pièce"
+          }
+        },
+        "details": {
+          "title": "{name}",
+          "description": "Capteurs qui montrent que quelqu'un est dans cette pièce.",
+          "data": {
+            "cameras": "Caméras qui reconnaissent une personne",
+            "motion": "Détecteurs de mouvement ou de présence",
+            "illuminance": "Capteur de luminosité",
+            "lux": "Lumière allumée à partir de",
+            "extra_areas": "Autres pièces HA à compter ici"
+          },
+          "data_description": {
+            "cameras": "Par exemple « Personne » de Frigate. Pas les capteurs chien ou chat.",
+            "illuminance": "Utile dans une pièce sans fenêtre, comme une salle de bain : lampe allumée = quelqu'un.",
+            "extra_areas": "Par exemple la pièce d'un récepteur Bluetooth posé dans un coin du salon."
+          }
+        },
+        "reconfigure": {
+          "title": "{name}",
+          "description": "Capteurs qui montrent que quelqu'un est dans cette pièce.",
+          "data": {
+            "cameras": "Caméras qui reconnaissent une personne",
+            "motion": "Détecteurs de mouvement ou de présence",
+            "illuminance": "Capteur de luminosité",
+            "lux": "Lumière allumée à partir de",
+            "extra_areas": "Autres pièces HA à compter ici"
+          },
+          "data_description": {
+            "cameras": "Par exemple « Personne » de Frigate. Pas les capteurs chien ou chat.",
+            "illuminance": "Utile dans une pièce sans fenêtre, comme une salle de bain : lampe allumée = quelqu'un.",
+            "extra_areas": "Par exemple la pièce d'un récepteur Bluetooth posé dans un coin du salon."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "Déjà ajouté.",
+        "reconfigure_successful": "Modifié."
+      }
+    },
+    "person": {
+      "initiate_flow": {
+        "user": "Ajouter une personne",
+        "reconfigure": "Modifier"
+      },
+      "entry_type": "Personne",
+      "step": {
+        "user": {
+          "title": "Ajouter une personne",
+          "data": {
+            "person_entity": "Personne"
+          }
+        },
+        "details": {
+          "title": "{name}",
+          "description": "Appareils qui disent où se trouve cette personne. Facultatif : sans eux, seuls les capteurs des pièces comptent.",
+          "data": {
+            "worn": "Appareil porté sur soi (montre, badge)",
+            "phone": "Téléphone"
+          },
+          "data_description": {
+            "worn": "Le capteur « Area » de Bermuda, ou un capteur ESPresense ou mqtt_room. C'est l'indice le plus sûr.",
+            "phone": "Même type de capteur. Il compte deux fois moins : un téléphone se pose."
+          }
+        },
+        "reconfigure": {
+          "title": "{name}",
+          "description": "Appareils qui disent où se trouve cette personne. Facultatif : sans eux, seuls les capteurs des pièces comptent.",
+          "data": {
+            "worn": "Appareil porté sur soi (montre, badge)",
+            "phone": "Téléphone"
+          },
+          "data_description": {
+            "worn": "Le capteur « Area » de Bermuda, ou un capteur ESPresense ou mqtt_room. C'est l'indice le plus sûr.",
+            "phone": "Même type de capteur. Il compte deux fois moins : un téléphone se pose."
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "Déjà ajouté.",
+        "reconfigure_successful": "Modifié."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Délais",
+        "data": {
+          "delay_seconds": "Attendre avant de changer de pièce",
+          "linger_seconds": "Un capteur éteint compte encore pendant",
+          "hold_minutes": "Sans indice, garder la dernière pièce pendant"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "room": {
+        "name": "Pièce",
+        "state": {
+          "not_home": "Sorti"
+        },
+        "state_attributes": {
+          "clues": {
+            "name": "Indices",
+            "state": {
+              "worn": "montre",
+              "phone": "téléphone",
+              "camera": "caméra",
+              "motion": "mouvement",
+              "light": "lumière"
+            }
+          },
+          "previous_room": {
+            "name": "Pièce précédente"
+          }
+        }
+      },
+      "confidence": {
+        "name": "Certitude"
+      },
+      "since": {
+        "name": "Dans la pièce depuis"
+      },
+      "occupants": {
+        "name": "Personnes",
+        "unit_of_measurement": "personnes"
+      }
+    },
+    "binary_sensor": {
+      "occupied": {
+        "name": "Occupée"
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+blueprint:
+  name: "Qui est où : lumières qui te suivent"
+  description: >-
+    Allume les lampes d'une pièce quand une personne suivie y entre, et les éteint
+    quand il n'y a plus personne. Un animal ne déclenche rien.
+    Crée une automatisation par pièce.
+  domain: automation
+  source_url: https://github.com/Dujonkev/qui-est-ou/blob/main/blueprints/automation/qui_est_ou/lumieres_qui_suivent.yaml
+  input:
+    piece:
+      name: Pièce occupée
+      description: Le capteur « Occupée » de la pièce, créé par Qui est où.
+      selector:
+        entity:
+          filter:
+            integration: qui_est_ou
+            domain: binary_sensor
+    lampes:
+      name: Lampes
+      selector:
+        target:
+          entity:
+            domain: light
+    luminosite:
+      name: Luminosité
+      default: 60
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    attente:
+      name: Éteindre après
+      description: Temps sans personne dans la pièce.
+      default: 3
+      selector:
+        number:
+          min: 0
+          max: 60
+          unit_of_measurement: min
+    condition_allumage:
+      name: Conditions pour allumer
+      description: Par exemple « le soleil est couché ». Vide pour toujours allumer.
+      default: []
+      selector:
+        condition: {}
+
+mode: restart
+
+triggers:
+  - trigger: state
+    id: entre
+    entity_id: !input piece
+    from: "off"
+    to: "on"
+  - trigger: state
+    id: sort
+    entity_id: !input piece
+    from: "on"
+    to: "off"
+    for:
+      minutes: !input attente
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: entre
+          - condition: and
+            conditions: !input condition_allumage
+        sequence:
+          - action: light.turn_on
+            target: !input lampes
+            data:
+              brightness_pct: !input luminosite
+              transition: 1
+      - conditions:
+          - condition: trigger
+            id: sort
+        sequence:
+          - action: light.turn_off
+            target: !input lampes
+            data:
+              transition: 3

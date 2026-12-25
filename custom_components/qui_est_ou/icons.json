@@ -1,0 +1,29 @@
+{
+  "entity": {
+    "sensor": {
+      "room": {
+        "default": "mdi:map-marker-account",
+        "state": {
+          "not_home": "mdi:home-export-outline"
+        }
+      },
+      "confidence": {
+        "default": "mdi:target"
+      },
+      "since": {
+        "default": "mdi:clock-start"
+      },
+      "occupants": {
+        "default": "mdi:account-group"
+      }
+    },
+    "binary_sensor": {
+      "occupied": {
+        "default": "mdi:sofa-outline",
+        "state": {
+          "on": "mdi:sofa"
+        }
+      }
+    }
+  }
+}
