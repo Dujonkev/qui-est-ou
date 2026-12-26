@@ -36,12 +36,14 @@
             "motion": "Motion or presence sensors",
             "illuminance": "Illuminance sensor",
             "lux": "Light is on from",
-            "extra_areas": "Other HA areas counted here"
+            "extra_areas": "Other HA areas counted here",
+            "bedroom": "Someone sleeps here"
           },
           "data_description": {
             "cameras": "For example Frigate's person occupancy. Not dog or cat sensors.",
             "illuminance": "Useful in a windowless room such as a bathroom: light on = someone is there.",
-            "extra_areas": "For example the area of a Bluetooth receiver placed in a corner of the living room."
+            "extra_areas": "For example the area of a Bluetooth receiver placed in a corner of the living room.",
+            "bedroom": "A sleeper hardly moves: they stay in this room until a sensor shows them elsewhere."
           }
         },
         "reconfigure": {
@@ -52,12 +54,14 @@
             "motion": "Motion or presence sensors",
             "illuminance": "Illuminance sensor",
             "lux": "Light is on from",
-            "extra_areas": "Other HA areas counted here"
+            "extra_areas": "Other HA areas counted here",
+            "bedroom": "Someone sleeps here"
           },
           "data_description": {
             "cameras": "For example Frigate's person occupancy. Not dog or cat sensors.",
             "illuminance": "Useful in a windowless room such as a bathroom: light on = someone is there.",
-            "extra_areas": "For example the area of a Bluetooth receiver placed in a corner of the living room."
+            "extra_areas": "For example the area of a Bluetooth receiver placed in a corner of the living room.",
+            "bedroom": "A sleeper hardly moves: they stay in this room until a sensor shows them elsewhere."
           }
         }
       },

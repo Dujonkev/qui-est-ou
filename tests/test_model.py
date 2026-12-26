@@ -11,6 +11,7 @@ from custom_components.qui_est_ou.model import (
     Person,
     PersonClue,
     RoomClue,
+    RoomInfo,
     Settings,
     update,
 )
@@ -19,9 +20,9 @@ NOW = datetime(2026, 12, 25, 20, 0, tzinfo=UTC)
 NO_DELAY = Settings(delay=timedelta(0))
 
 
-def run(people, clues, now=NOW, settings=NO_DELAY):
+def run(people, clues, now=NOW, settings=NO_DELAY, rooms=None):
     """Un calcul."""
-    update(people, clues, now, settings)
+    update(people, clues, now, settings, rooms)
     return [person.room for person in people]
 
 
@@ -107,3 +108,49 @@ def test_agreement_raises_confidence():
     disagree = Person("b", clues=[watch("salon")])
     run([disagree], [RoomClue("cuisine", CAMERA, "c")])
     assert agree.confidence > disagree.confidence
+
+
+SOFA = [RoomClue("salon", CAMERA, f"c{n}") for n in range(4)] + [RoomClue("salon", MOTION, "m")]
+
+
+def test_many_cameras_do_not_move_the_sleeper():
+    """L'un sur le canapé vu par quatre caméras, l'autre endormie dans la chambre."""
+    kim = Person("kim", clues=[watch("salon")])
+    other = Person("other")
+    rooms = {"salon": RoomInfo(people=1), "chambre": RoomInfo(bedroom=True)}
+    bed = [RoomClue("chambre", MOTION, "b")]
+    assert run([kim, other], SOFA + bed, rooms=rooms) == ["salon", "chambre"]
+    for hours in (0.1, 1, 8):
+        now = NOW + timedelta(hours=hours)
+        assert run([kim, other], SOFA, now, rooms=rooms) == ["salon", "chambre"]
+    assert other.confidence == 20
+    # Au réveil, un seul indice ailleurs suffit.
+    now = NOW + timedelta(hours=9)
+    clues = [*SOFA, RoomClue("cuisine", CAMERA, "k")]
+    assert run([kim, other], clues, now, rooms=rooms) == ["salon", "cuisine"]
+
+
+def test_unknown_person_is_not_guessed():
+    """Au démarrage, on ne place pas quelqu'un avec les indices d'un autre."""
+    kim = Person("kim", clues=[watch("salon")])
+    rooms = {"salon": RoomInfo(people=1)}
+    assert run([kim, Person("other")], SOFA, rooms=rooms) == ["salon", None]
+
+
+def test_two_people_counted_on_the_sofa():
+    """La caméra compte deux personnes : l'autre est là aussi."""
+    kim = Person("kim", clues=[watch("salon")])
+    other = Person("other", room="chambre", since=NOW, seen=NOW)
+    rooms = {"salon": RoomInfo(people=2), "chambre": RoomInfo(bedroom=True)}
+    assert run([kim, other], SOFA, rooms=rooms) == ["salon", "salon"]
+
+
+def test_together_without_a_count():
+    """Sans nombre de personnes, on reste où on était tant qu'il y a du monde."""
+    kim = Person("kim", clues=[watch("salon")])
+    other = Person("other", room="salon", since=NOW, seen=NOW)
+    for minutes in (20, 40, 60):
+        now = NOW + timedelta(minutes=minutes)
+        assert run([kim, other], SOFA, now) == ["salon", "salon"]
+    now = NOW + timedelta(minutes=61)
+    assert run([kim, other], [*SOFA, RoomClue("chambre", MOTION, "b")], now) == ["salon", "chambre"]

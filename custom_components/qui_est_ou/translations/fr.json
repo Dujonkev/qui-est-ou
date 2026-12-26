@@ -36,12 +36,14 @@
             "motion": "Détecteurs de mouvement ou de présence",
             "illuminance": "Capteur de luminosité",
             "lux": "Lumière allumée à partir de",
-            "extra_areas": "Autres pièces HA à compter ici"
+            "extra_areas": "Autres pièces HA à compter ici",
+            "bedroom": "On y dort"
           },
           "data_description": {
             "cameras": "Par exemple « Personne » de Frigate. Pas les capteurs chien ou chat.",
             "illuminance": "Utile dans une pièce sans fenêtre, comme une salle de bain : lampe allumée = quelqu'un.",
-            "extra_areas": "Par exemple la pièce d'un récepteur Bluetooth posé dans un coin du salon."
+            "extra_areas": "Par exemple la pièce d'un récepteur Bluetooth posé dans un coin du salon.",
+            "bedroom": "Quelqu'un qui dort ne bouge presque pas : il reste dans cette pièce jusqu'à ce qu'un capteur le montre ailleurs."
           }
         },
         "reconfigure": {
@@ -52,12 +54,14 @@
             "motion": "Détecteurs de mouvement ou de présence",
             "illuminance": "Capteur de luminosité",
             "lux": "Lumière allumée à partir de",
-            "extra_areas": "Autres pièces HA à compter ici"
+            "extra_areas": "Autres pièces HA à compter ici",
+            "bedroom": "On y dort"
           },
           "data_description": {
             "cameras": "Par exemple « Personne » de Frigate. Pas les capteurs chien ou chat.",
             "illuminance": "Utile dans une pièce sans fenêtre, comme une salle de bain : lampe allumée = quelqu'un.",
-            "extra_areas": "Par exemple la pièce d'un récepteur Bluetooth posé dans un coin du salon."
+            "extra_areas": "Par exemple la pièce d'un récepteur Bluetooth posé dans un coin du salon.",
+            "bedroom": "Quelqu'un qui dort ne bouge presque pas : il reste dans cette pièce jusqu'à ce qu'un capteur le montre ailleurs."
           }
         }
       },

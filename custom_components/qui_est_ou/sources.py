@@ -11,6 +11,7 @@ from homeassistant.helpers import area_registry as ar, device_registry as dr, en
 PRESENCE_CLASSES = {"motion", "occupancy", "presence"}
 # Une caméra ne compte que pour les personnes : un chien sur le canapé n'est pas quelqu'un.
 CAMERA_PLATFORMS = {"frigate"}
+BEDROOM_WORDS = ("chambre", "bedroom")
 
 
 def number(state: State | None) -> float | None:
@@ -43,6 +44,11 @@ def discover(hass: HomeAssistant, area_id: str) -> tuple[list[str], list[str]]:
     return sorted(cameras), sorted(motion)
 
 
+def person_count(camera: str) -> str:
+    """Capteur de Frigate qui compte les personnes vues par cette caméra."""
+    return f"sensor.{camera.split('.', 1)[1].removesuffix('_occupancy')}_count"
+
+
 def _normal(text: str) -> str:
     return " ".join(text.casefold().replace("_", " ").replace("-", " ").split())
 
@@ -69,3 +75,8 @@ def heard_in(hass: HomeAssistant, entity_id: str) -> tuple[str, float | None] | 
     except (TypeError, ValueError):
         distance = None
     return _normal(state.state), distance
+
+
+def looks_like_bedroom(hass: HomeAssistant, area_id: str) -> bool:
+    """Une chambre, d'après son nom ou ses alias."""
+    return any(word in name for name in area_names(hass, area_id) for word in BEDROOM_WORDS)

@@ -45,8 +45,8 @@ Ensuite, pour chaque personne, touche **Modifier** et ajoute sa montre ou son t�
 Trois règles évitent les erreurs classiques :
 
 - **Tu es seul** : les capteurs qui ne savent pas qui ils voient parlent forcément de toi, leur poids augmente.
-- **Quelqu'un d'autre est déjà là** : si la montre de Noé est dans la chambre, le mouvement de la chambre est pour Noé, pas pour toi.
-- **Plus aucun indice** : tu gardes ta pièce 30 minutes, avec une certitude qui baisse, puis la réponse devient « inconnu » au lieu d'inventer.
+- **Quelqu'un d'autre est déjà là** : si la montre de Noé est dans la chambre, le mouvement de la chambre est pour Noé, pas pour toi. Si la caméra Frigate y compte deux personnes, elle peut parler de toi aussi.
+- **Plus aucun indice** : tu gardes ta pièce 30 minutes, avec une certitude qui baisse, puis la réponse devient « inconnu » au lieu d'inventer. Dans une chambre (réglage **On y dort**), tu y restes jusqu'à ce qu'un capteur te montre ailleurs.
 
 Un chien ou un chat ne compte pas, tant que tu ne choisis pas un capteur qui le détecte. Avec Frigate, les capteurs « chien » et « chat » sont écartés d'office.
 
