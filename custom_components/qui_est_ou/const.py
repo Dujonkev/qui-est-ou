@@ -20,6 +20,7 @@ CONF_CAMERAS = "cameras"
 CONF_MOTION = "motion"
 CONF_LIGHT = "illuminance"
 CONF_LUX = "lux"
+CONF_BEDROOM = "bedroom"
 
 # Personne
 CONF_PERSON = "person_entity"

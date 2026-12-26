@@ -5,7 +5,7 @@ Ce module ne dépend pas de Home Assistant, il se teste seul.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -19,14 +19,14 @@ WEIGHTS = {CAMERA: 5.0, MOTION: 2.0, LIGHT: 4.0}
 
 # Seul à la maison : les capteurs qui ne savent pas qui ils voient parlent forcément de lui.
 ALONE = 1.5
-# Un autre appareil place déjà quelqu'un d'autre ici : l'indice est sans doute pour lui.
-EXPLAINED = 0.2
 # Capteur éteint depuis peu.
 FADING = 0.6
 # Avantage de la pièce actuelle, pour ne pas sauter d'une pièce à l'autre.
 INERTIA = 1.5
 MIN_SCORE = 1.0
 FULL_SCORE = 6.0
+# Certitude de quelqu'un qui dort, sans indice depuis longtemps.
+ASLEEP = 20
 
 
 def bluetooth_weight(kind: str, distance: float | None) -> float:
@@ -61,6 +61,18 @@ class PersonClue:
     kind: str
     source: str
     distance: float | None = None
+
+
+@dataclass(frozen=True)
+class RoomInfo:
+    """Ce qu'on sait d'une pièce en plus de ses indices."""
+
+    # Nombre de personnes vues par les caméras, None si aucune ne compte.
+    people: int | None = None
+    bedroom: bool = False
+
+
+NO_INFO = RoomInfo()
 
 
 @dataclass
@@ -105,17 +117,24 @@ class Settings:
     hold: timedelta = timedelta(minutes=30)
 
 
-def score(person: Person, others: Iterable[Person], clues: Iterable[RoomClue], alone: bool):
-    """Note chaque pièce pour une personne."""
+def _explained(person: Person, others: Iterable[Person], clue: RoomClue, info: RoomInfo) -> bool:
+    """Vrai si les autres, situés par leurs appareils, suffisent à expliquer cet indice."""
+    if clue.room in person.own_scores:
+        return False
+    known = sum(other.home and other.own_room == clue.room for other in others)
+    if not known:
+        return False
+    # La caméra voit plus de monde que les personnes déjà situées ici : il reste quelqu'un.
+    return not (clue.kind == CAMERA and info.people is not None and info.people > known)
+
+
+def score(person: Person, clues: Iterable[RoomClue], alone: bool) -> dict[str, float]:
+    """Note chaque pièce pour une personne, sans les indices déjà expliqués par les autres."""
     scores = person.own_scores
-    own = set(scores)
-    taken = {other.own_room for other in others if other.home} - {None}
     for clue in clues:
         weight = WEIGHTS[clue.kind] * (FADING if clue.fading else 1)
         if alone:
             weight *= ALONE
-        elif clue.room in taken and clue.room not in own:
-            weight *= EXPLAINED
         scores[clue.room] = scores.get(clue.room, 0) + weight
     if person.room in scores:
         scores[person.room] += INERTIA
@@ -135,17 +154,23 @@ def update(
     clues: list[RoomClue],
     now: datetime,
     settings: Settings,
+    rooms: Mapping[str, RoomInfo] | None = None,
 ) -> None:
     """Met à jour la pièce de tout le monde."""
     alone = sum(person.home for person in people) <= 1
-    # Les notes se calculent toutes avant les décisions : l'ordre des personnes ne change rien.
-    results = {
-        person.key: score(
-            person,
-            [other for other in people if other is not person],
-            clues,
-            alone,
-        )
+    rooms = rooms or {}
+    # Les indices se trient tous avant les décisions : l'ordre des personnes ne change rien.
+    own_clues = {
+        person.key: [
+            clue
+            for clue in clues
+            if not _explained(
+                person,
+                [other for other in people if other is not person],
+                clue,
+                rooms.get(clue.room, NO_INFO),
+            )
+        ]
         for person in people
         if person.home
     }
@@ -155,17 +180,25 @@ def update(
             person.confidence, person.reasons = 0, []
             person.seen = person._candidate = None
             continue
-        scores = results[person.key]
+        kept = own_clues[person.key]
+        scores = score(person, kept, alone)
         best = max(scores, key=scores.__getitem__, default=None)
         if best is None or scores[best] < MIN_SCORE:
             person.reasons = []
             person._candidate = None
             # Plus aucun indice : il n'a sans doute pas bougé, mais on en est de moins en moins sûr.
-            if person.seen is None or now - person.seen >= settings.hold:
+            info = rooms.get(person.room, NO_INFO)
+            if info.people is None and any(clue.room == person.room for clue in clues):
+                # Toujours du monde ici, sans savoir combien : il peut très bien être resté.
+                person.seen = now
+            if person.seen is not None and now - person.seen < settings.hold:
+                person.confidence = min(person.confidence, 30)
+            elif person.seen is not None and info.bedroom:
+                # Il dort : on le garde ici jusqu'à ce qu'un indice le montre ailleurs.
+                person.confidence = min(person.confidence, ASLEEP)
+            else:
                 _set_room(person, None, now)
                 person.confidence = 0
-            else:
-                person.confidence = min(person.confidence, 30)
             continue
         person.seen = now
         if best != person.room and person.room is not None:
@@ -181,5 +214,5 @@ def update(
         person.confidence = max(5, min(99, round(share * strength * 20) * 5))
         person.reasons = [
             *(clue for clue in person.clues if clue.room == best),
-            *(clue for clue in clues if clue.room == best),
+            *(clue for clue in kept if clue.room == best),
         ]

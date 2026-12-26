@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.config_entries import (
@@ -19,6 +20,7 @@ import voluptuous as vol
 
 from .const import (
     CONF_AREA,
+    CONF_BEDROOM,
     CONF_CAMERAS,
     CONF_DELAY,
     CONF_EXTRA_AREAS,
@@ -40,7 +42,7 @@ from .const import (
     SUBENTRY_PERSON,
     SUBENTRY_ROOM,
 )
-from .sources import discover
+from .sources import discover, looks_like_bedroom
 
 
 def _entities(domain: str, **config: Any) -> selector.EntitySelector:
@@ -63,6 +65,7 @@ ROOM_FIELDS: dict[vol.Marker, Any] = {
     vol.Optional(CONF_EXTRA_AREAS, default=[]): selector.AreaSelector(
         selector.AreaSelectorConfig(multiple=True)
     ),
+    vol.Optional(CONF_BEDROOM): selector.BooleanSelector(),
 }
 PERSON_FIELDS: dict[vol.Marker, Any] = {
     vol.Optional(CONF_WORN, default=[]): _entities("sensor", multiple=True),
@@ -82,7 +85,11 @@ def _person_name(hass: HomeAssistant, entity_id: str) -> str:
 
 def _found(hass: HomeAssistant, area_id: str) -> dict[str, Any]:
     cameras, motion = discover(hass, area_id)
-    return {CONF_CAMERAS: cameras, CONF_MOTION: motion}
+    return {
+        CONF_CAMERAS: cameras,
+        CONF_MOTION: motion,
+        CONF_BEDROOM: looks_like_bedroom(hass, area_id),
+    }
 
 
 class QuiEstOuConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -188,6 +195,9 @@ class _ItemFlow(ConfigSubentryFlow):
     def _defaults(self, chosen: str) -> dict[str, Any]:
         return {}
 
+    def _current(self, data: Mapping[str, Any]) -> dict[str, Any]:
+        return dict(data)
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Choix de la pièce ou de la personne."""
         if user_input is not None:
@@ -232,7 +242,7 @@ class _ItemFlow(ConfigSubentryFlow):
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(self.fields), dict(subentry.data)
+                vol.Schema(self.fields), self._current(subentry.data)
             ),
             description_placeholders={"name": subentry.title},
         )
@@ -250,6 +260,10 @@ class RoomFlow(_ItemFlow):
 
     def _defaults(self, chosen: str) -> dict[str, Any]:
         return _found(self.hass, chosen)
+
+    def _current(self, data: Mapping[str, Any]) -> dict[str, Any]:
+        # Les pièces ajoutées avant la 1.1.0 n'ont pas encore ce réglage.
+        return {CONF_BEDROOM: looks_like_bedroom(self.hass, data[CONF_AREA]), **data}
 
 
 class PersonFlow(_ItemFlow):

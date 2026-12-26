@@ -15,6 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_AREA,
+    CONF_BEDROOM,
     CONF_CAMERAS,
     CONF_DELAY,
     CONF_EXTRA_AREAS,
@@ -42,10 +43,11 @@ from .model import (
     Person,
     PersonClue,
     RoomClue,
+    RoomInfo,
     Settings,
     update,
 )
-from .sources import area_names, heard_in, number
+from .sources import area_names, heard_in, looks_like_bedroom, number, person_count
 
 TICK = timedelta(seconds=5)
 
@@ -87,6 +89,7 @@ class House:
         watched: set[str] = set()
         for room in self.rooms.values():
             watched.update(room.get(CONF_CAMERAS, []), room.get(CONF_MOTION, []))
+            watched.update(person_count(camera) for camera in room.get(CONF_CAMERAS, []))
             if room.get(CONF_LIGHT):
                 watched.add(room[CONF_LIGHT])
         for person in self.persons.values():
@@ -137,6 +140,21 @@ class House:
                     clues.append(RoomClue(room_id, LIGHT, entity_id))
         return clues
 
+    def _room_infos(self) -> dict[str, RoomInfo]:
+        infos = {}
+        for room_id, room in self.rooms.items():
+            counts = [
+                number(self.hass.states.get(person_count(camera)))
+                for camera in room.get(CONF_CAMERAS, [])
+            ]
+            # Deux caméras peuvent voir la même personne : on prend le plus grand nombre.
+            people = max((int(count) for count in counts if count is not None), default=None)
+            bedroom = room.get(CONF_BEDROOM)
+            if bedroom is None:
+                bedroom = looks_like_bedroom(self.hass, room[CONF_AREA])
+            infos[room_id] = RoomInfo(people, bedroom)
+        return infos
+
     def _person_clues(self, data: dict[str, Any]) -> list[PersonClue]:
         clues = []
         for kind, key in ((WORN, CONF_WORN), (PHONE, CONF_PHONE)):
@@ -155,7 +173,13 @@ class House:
             state = self.hass.states.get(data[CONF_PERSON])
             person.home = state is not None and state.state == STATE_HOME
             person.clues = self._person_clues(data)
-        update(list(self.people.values()), self._room_clues(now), now, self.settings)
+        update(
+            list(self.people.values()),
+            self._room_clues(now),
+            now,
+            self.settings,
+            self._room_infos(),
+        )
         answer = [
             (person.home, person.room, person.since, person.confidence, self.reasons(person))
             for person in self.people.values()

@@ -130,3 +130,21 @@ async def test_options_and_unload(hass: HomeAssistant, entry) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_bedroom_and_count(hass: HomeAssistant, entry) -> None:
+    """La chambre est reconnue par son nom, et Frigate compte les personnes."""
+    area = ar.async_get(hass).async_create("Chambre")
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "room"), context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.subentries.async_configure(
+        result["flow_id"], {"area": area.id}
+    )
+    await hass.config_entries.subentries.async_configure(result["flow_id"], {"lux": 10})
+    await hass.async_block_till_done()
+    hass.states.async_set("sensor.canape_person_count", "2")
+    infos = entry.runtime_data._room_infos()
+    assert infos[_sub(entry, "Chambre").subentry_id].bedroom
+    assert not infos[_sub(entry, "Salon").subentry_id].bedroom
+    assert infos[_sub(entry, "Salon").subentry_id].people == 2
