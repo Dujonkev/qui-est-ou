@@ -5,6 +5,8 @@ blueprint:
     quand il n'y a plus personne. Un animal ne déclenche rien.
     Crée une automatisation par pièce.
   domain: automation
+  homeassistant:
+    min_version: 2024.12.0
   source_url: https://github.com/Dujonkev/qui-est-ou/blob/main/blueprints/automation/qui_est_ou/lumieres_qui_suivent.yaml
   input:
     piece:
